@@ -138,6 +138,8 @@ Then open:
 * **Kids Tablet:** `http://YOUR_SERVER_IP:8090` *(Tap Share $\rightarrow$ "Add to Home Screen" in Safari)*
 * **Parent Front-Seat Remote:** `http://YOUR_SERVER_IP:8090/padres`
 
+**Optional: one bookmark for home Wi-Fi and 4G (`/start`).** Copy `static/start.example.html` to `static/start.html`, replace `YOUR_LAN_IP` and `YOUR_PUBLIC_IP_OR_DOMAIN`, and rebuild. The page tries the LAN address first and falls back to the public one when the iPad is on its SIM. `static/start.html` is git-ignored so your IPs never get committed. Don't put your PIN in those URLs: the page is served without authentication.
+
 ---
 
 <hr>

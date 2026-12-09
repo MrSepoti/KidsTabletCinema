@@ -414,6 +414,12 @@
     }
 
     function checkPinOnLoad() {
+      var mDev = window.location.search.match(/[?&]device=(ipad[12])/);
+      if (mDev) {
+        deviceId = mDev[1];
+        localStorage.setItem('minicine_device_id', deviceId);
+        updateDeviceBadge();
+      }
       var urlPin = getUrlPin();
       if (urlPin) {
         savedPin = urlPin;

@@ -1,14 +1,17 @@
 import asyncio
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import threading
 import time
+from urllib.parse import quote
 from typing import Dict, Any, List, Optional
 import httpx
 import yt_dlp
 from fastapi import FastAPI, Request, Response, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
 from pydantic import BaseModel
 from pyftpdlib.authorizers import DummyAuthorizer
@@ -212,10 +215,89 @@ async def padres():
     )
 
 
+@app.get("/start.html")
+@app.get("/start")
+async def start_page():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "start.html"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
+
+
+@app.get("/vlc.ipa")
+async def download_vlc_ipa():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "vlc.ipa"),
+        media_type="application/octet-stream",
+        filename="vlc-ios-2.7.8.ipa",
+    )
+
+
+@app.get("/instalador")
+@app.get("/instalador.html")
+async def instalador_page():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "instalador.html"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
+
+
+@app.get("/dibujo_doodle.ipa")
+async def download_doodle():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "dibujo_doodle.ipa"),
+        media_type="application/octet-stream",
+        filename="dibujo_doodle.ipa",
+    )
+
+
+@app.get("/cut_the_rope.ipa")
+async def download_rope():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "cut_the_rope.ipa"),
+        media_type="application/octet-stream",
+        filename="cut_the_rope.ipa",
+    )
+
+
+@app.get("/pocoyo.ipa")
+async def download_pocoyo():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "pocoyo.ipa"),
+        media_type="application/octet-stream",
+        filename="pocoyo.ipa",
+    )
+
+
+@app.get("/iapplock.deb")
+async def download_iapplock():
+    return FileResponse(
+        os.path.join(STATIC_DIR, "iapplock.deb"),
+        media_type="application/octet-stream",
+        filename="iapplock.deb",
+    )
+
+
+@app.get("/fondo_pizarra.png")
+@app.get("/fondo_grafito.png")
+@app.get("/fondo_petroleo.png")
+async def download_wallpaper(request: Request):
+    fname = request.url.path.lstrip("/")
+    return FileResponse(
+        os.path.join(STATIC_DIR, fname),
+        media_type="image/png",
+    )
+
+
+@app.get("/api/ping")
+async def api_ping():
+    return JSONResponse({"ok": True})
+
+
 @app.get("/api/search")
 async def api_search(q: str, request: Request):
     verify_pin(request)
-    items = run_yt_search(q, max_results=14)
+    items = await run_in_threadpool(run_yt_search, q, 14)
     return JSONResponse({"items": items})
 
 
@@ -224,7 +306,7 @@ async def api_livetv(request: Request):
     verify_pin(request)
     items: List[Dict[str, Any]] = []
     for channel_name, query in LIVE_TV_QUERIES:
-        results = run_yt_search(query, max_results=3)
+        results = await run_in_threadpool(run_yt_search, query, 3)
         if results:
             first = dict(results[0])
             first["title"] = f"{channel_name} — {first['title']}"
@@ -236,7 +318,7 @@ async def api_livetv(request: Request):
 @app.get("/api/jellyfin")
 async def api_jellyfin(request: Request):
     verify_pin(request)
-    items = scan_jellyfin_files()
+    items = await run_in_threadpool(scan_jellyfin_files)
     return JSONResponse({"items": items})
 
 
@@ -258,7 +340,7 @@ async def api_local_poster():
 async def api_local_hls_playlist(file_id: str, request: Request):
     verify_pin(request)
     if not LOCAL_FILES_MAP:
-        scan_jellyfin_files()
+        await run_in_threadpool(scan_jellyfin_files)
     full_path = LOCAL_FILES_MAP.get(file_id)
     if not full_path or not os.path.exists(full_path):
         raise HTTPException(status_code=404, detail="Archivo local no encontrado")
@@ -348,7 +430,7 @@ async def api_thumb(id: str):
 @app.get("/api/stream")
 async def api_stream(id: str, request: Request):
     verify_pin(request)
-    stream_info = resolve_mp4_url(id)
+    stream_info = await run_in_threadpool(resolve_mp4_url, id)
     upstream_url = stream_info["url"]
     base_headers = dict(stream_info.get("headers") or {})
 
@@ -364,7 +446,7 @@ async def api_stream(id: str, request: Request):
         await resp.aclose()
         await client.aclose()
         STREAM_CACHE.pop(id, None)
-        stream_info = resolve_mp4_url(id)
+        stream_info = await run_in_threadpool(resolve_mp4_url, id)
         upstream_url = stream_info["url"]
         base_headers = dict(stream_info.get("headers") or {})
         if range_header:
@@ -400,7 +482,7 @@ async def api_stream(id: str, request: Request):
 @app.get("/api/download")
 async def api_download(id: str, request: Request):
     verify_pin(request)
-    stream_info = resolve_mp4_url(id)
+    stream_info = await run_in_threadpool(resolve_mp4_url, id)
     upstream_url = stream_info["url"]
     base_headers = dict(stream_info.get("headers") or {})
 

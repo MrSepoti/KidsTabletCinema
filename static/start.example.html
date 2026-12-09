@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cargando MiniCine...</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    body {
+      margin: 0; padding: 0; background: #07090e; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: center; justify-content: center; height: 100vh; text-align: center;
+    }
+    .box { padding: 20px; }
+    .icon { font-size: 54px; margin-bottom: 12px; }
+    h2 { font-size: 22px; color: #38bdf8; margin: 0 0 8px; }
+    p { font-size: 14px; color: #94a3b8; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="icon">🎬</div>
+    <h2>MiniCine</h2>
+    <p id="status">Conectando...</p>
+  </div>
+
+  <script type="text/javascript">
+    var localUrl = 'http://YOUR_LAN_IP:8090/?device=ipad2';
+    var externalUrl = 'http://YOUR_PUBLIC_IP_OR_DOMAIN:8090/?device=ipad2';
+    var resolved = false;
+
+    function go(url) {
+      if (!resolved) {
+        resolved = true;
+        window.location.replace(url);
+      }
+    }
+
+    var timer = setTimeout(function() {
+      go(externalUrl);
+    }, 600);
+
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'http://YOUR_LAN_IP:8090/api/ping?t=' + new Date().getTime(), true);
+    xhr.onreadystatechange = function() {
+      if (xhr.readyState === 4) {
+        clearTimeout(timer);
+        if (xhr.status === 200) {
+          go(localUrl);
+        } else {
+          go(externalUrl);
+        }
+      }
+    };
+    xhr.onerror = function() {
+      clearTimeout(timer);
+      go(externalUrl);
+    };
+    xhr.send();
+  </script>
+</body>
+</html>

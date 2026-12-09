@@ -6,3 +6,6 @@ __pycache__/
 media/
 video_explainer/
 
+# Personal copy of the dual-network redirector (contains your own IPs)
+static/start.html
+*.bak
